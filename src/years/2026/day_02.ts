@@ -20,7 +20,7 @@ function getStepNumber(step: string) {
     }
 }
 
-export function part_1(steps: string[]): number {
+function moveRobot(steps: string[]): number {
     let pos = 0;
     let travel_distance = 0;
     const mod = 6;
@@ -34,14 +34,18 @@ export function part_1(steps: string[]): number {
     return travel_distance
 }
 
+export const part_1 = moveRobot
 
 export function part_2(input: string[]): number {
-    const colorsCount = new Map();
+    const colorsCount = new Map<string, number>();
     for (const color of input) {
         const count = colorsCount.get(color) || 0;
         colorsCount.set(color, count + 1)
     }
-    const shortenedMoves = [...colorsCount.keys()].sort((a, b) => getStepNumber(a) - getStepNumber(b)).reverse()
-    shortenedMoves.unshift(shortenedMoves.pop()!)
-    return part_1(shortenedMoves) + [...colorsCount.entries()].reduce((a, b) => a + Math.max(b[1] - 1, 0) * 6, 0)
+    const shortenedMoves = [...colorsCount.keys()]
+        .sort((a, b) => (getStepNumber(a) || 6) - (getStepNumber(b) || 6))
+        .reverse()
+    return moveRobot(shortenedMoves)
+        + [...colorsCount.entries()]
+            .reduce((a, b) => a + Math.max(b[1] - 1, 0) * 6, 0)
 }
