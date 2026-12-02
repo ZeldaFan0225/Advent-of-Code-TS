@@ -1,19 +1,14 @@
 {
-    "_version": "22.0.0",
     "compilerOptions": {
-        "target": "esnext",
-        "module": "commonjs",
-        "resolveJsonModule": true,
-        "experimentalDecorators": true,
+        "target": "es2023",
+        "lib": ["es2023", "esnext.collection"],
+        "module": "node16",
+        "moduleResolution": "node16",
+        "types": ["node"],
+        "rootDir": "src",
         "outDir": "dist",
+
         "strict": true,
-        "noImplicitAny": true,
-        "strictNullChecks": true,
-        "strictFunctionTypes": true,
-        "strictBindCallApply": true,
-        "strictPropertyInitialization": true,
-        "noImplicitThis": true,
-        "alwaysStrict": true,
         /*"noUnusedLocals": true,
         "noUnusedParameters": true,*/
         "noImplicitReturns": true,
@@ -21,8 +16,10 @@
         "noUncheckedIndexedAccess": true,
         "noImplicitOverride": true,
         "noPropertyAccessFromIndexSignature": true,
+
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true
-    }
+    },
+    "include": ["src"]
 }

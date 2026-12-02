@@ -21,7 +21,7 @@
   },
   "homepage": "https://github.com/ZeldaFan0225/Advent-of-Code-TS#readme",
   "devDependencies": {
-    "@types/node": "^20.10.4",
+    "@types/node": "^22.20.7",
     "typescript": "^5.7.2"
   },
   "dependencies": {
