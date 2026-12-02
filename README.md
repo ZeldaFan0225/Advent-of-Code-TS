@@ -78,6 +78,11 @@ Days I solved:
 | 11 | ✅ | ✅ |
 | 12 | ❌ |  |
 
+**2026**
+| Day | Part 1 | Part 2 |
+|---|---|---|
+| 1 | ✅ | ✅ |
+
 ## Following scripts are available
 
 `node --run run` => Runs the code  
