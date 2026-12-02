@@ -36,5 +36,5 @@ export function part_1(steps: string[]): number {
 
 export function part_2(input: string[]): number {
     // total number of steps between same color minus amount of setback due to color change
-    return 6 * input.length - 6 + Math.min(...input.map(c => getStepNumber(c) || 6))
+    return 6 * input.length - 6 + Math.min(...[...new Set(input)].map(c => getStepNumber(c) || 6))
 }
