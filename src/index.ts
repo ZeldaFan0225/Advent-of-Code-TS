@@ -64,8 +64,8 @@ async function run_day(day: number, year: number, sample_data: InputTypes, log_t
     if(!input.length)
         throw new Error("Input is empty")
 
-    if(!part || part === 1) await executeAndLog(part_1, 1, INPUT_SPLIT ? input.split(INPUT_SPLIT) : input, log_time, visualize)
-    if(!part || part === 2) await executeAndLog(part_2, 2, INPUT_SPLIT ? input.split(INPUT_SPLIT) : input, log_time, visualize)
+    if(!part || part === 1) await executeAndLog(part_1, 1, INPUT_SPLIT !== undefined ? input.split(INPUT_SPLIT) : input, log_time, visualize)
+    if(!part || part === 2) await executeAndLog(part_2, 2, INPUT_SPLIT !== undefined ? input.split(INPUT_SPLIT) : input, log_time, visualize)
     process.exit(0)
 }
 
