@@ -83,7 +83,7 @@ Days I solved:
 |---|---|---|
 | 1 | ✅ | ✅ |
 | 2 | ✅ | ✅ |
-| 3 | ✅ |   |
+| 3 | ✅ | ✅ |
 
 ## Following scripts are available
 
