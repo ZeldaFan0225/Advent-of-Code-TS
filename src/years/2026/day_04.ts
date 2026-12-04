@@ -1,4 +1,4 @@
-export const INPUT_SPLIT = "\n";
+export const INPUT_SPLIT = undefined;
 
 function getColorNumber(step: string) {
     switch (step) {
@@ -13,12 +13,16 @@ function getColorNumber(step: string) {
     }
 }
 
-export function part_1(input: string[]): number {
+export function part_1(input: string): number {
     let sum = 0;
-    for(const barcode of input) {
+    for(const barcode of input.split("\n")) {
         sum += processBarcode(barcode.split("").map(getColorNumber))
     }
     return sum
+}
+
+export function part_2(input: string): number {
+    return processBarcode(input.replaceAll("\n", "").trim().split("").map(getColorNumber))
 }
 
 function processBarcode(colors: number[]): number {
@@ -38,9 +42,4 @@ function processBarcode(colors: number[]): number {
         bins = []
     }
     return !Number.isFinite(min) ? colors.length : min;
-}
-
-
-export function part_2(input: string): number {
-    return input.length
 }
