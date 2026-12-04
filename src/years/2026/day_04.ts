@@ -27,7 +27,6 @@ export function part_2(input: string): number {
 
 function processBarcode(colors: number[]): number {
     let bins: Set<number>[] = []
-    let min = Infinity
     for(let len = 1; len < colors.length; len++) {
         for(let i = 0; i < colors.length; i++) {
             let set = bins[i % len] || new Set()
@@ -36,10 +35,10 @@ function processBarcode(colors: number[]): number {
             }
             bins[i % len] = set
         }
-        if(bins.every(b => b.size <= 1) && bins.length < min) {
-            min = bins.length
+        if(bins.every(b => b.size <= 1)) {
+            return bins.length
         }
         bins = []
     }
-    return !Number.isFinite(min) ? colors.length : min;
+    return colors.length
 }
