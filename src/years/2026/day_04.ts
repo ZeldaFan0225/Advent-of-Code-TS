@@ -26,19 +26,23 @@ export function part_2(input: string): number {
 }
 
 function processBarcode(colors: number[]): number {
-    let bins: Set<number>[] = []
     for(let len = 1; len < colors.length; len++) {
+        let skip = false;
+        let bins: number[] = []
         for(let i = 0; i < colors.length; i++) {
-            let set = bins[i % len] || new Set()
-            if(colors[i]! > -1) {
-                set.add(colors[i]!)
+            let bin = bins[i % len]
+            if(bin === undefined || bin === -1) {
+                bins[i % len] = colors[i]!
+            } else if(colors[i]! >= 0) {
+                if(colors[i] !== bin) {
+                    skip = true;
+                    break;
+                }
             }
-            bins[i % len] = set
         }
-        if(bins.every(b => b.size <= 1)) {
+        if(!skip) {
             return bins.length
         }
-        bins = []
     }
     return colors.length
 }
