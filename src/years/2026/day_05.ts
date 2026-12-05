@@ -33,20 +33,22 @@ function prepareButton(button: string): Button {
 
 export function part_1(input: string[]): number {
     const buttons = input.map(prepareButton)
-    const results: Set<number>[] = [new Set([0])]
+    const seen = new Set<number>([0])
+    let previous: number[] = [0]
+    let sum = 0
     for (let round = 0; round < 3; round++) {
-        let foundNumbers = new Set<number>()
-        const previousNumbers = results[round]!
-        for (const num of previousNumbers) {
+        const next: number[] = []
+        for (const num of previous) {
             for (const button of buttons) {
-                foundNumbers.add(button(num))
+                const newNum = button(num)
+                if (!seen.has(newNum)) {
+                    seen.add(newNum)
+                    sum += newNum
+                    next.push(newNum)
+                }
             }
         }
-        results.push(foundNumbers)
-    }
-    let sum = 0;
-    for (const number of new Set(results.map(r => [...r.values()]).flat()).values()) {
-        sum += number
+        previous = next
     }
     return sum
 }
