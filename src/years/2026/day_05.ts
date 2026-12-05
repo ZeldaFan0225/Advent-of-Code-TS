@@ -5,17 +5,19 @@ type Button = (num: number) => number
 function prepareButton(button: string): Button {
     if (button === "[oct]") {
         return (a: number) => parseInt(a.toString(8), 10);
-    } else if (button == "[bksp]") {
+    } else if (button === "[bksp]") {
         return (a: number) => Math.floor(a / 10)
     } else if (button.includes("->")) {
-        const match = /\[(\d+)->(\d+)\]/.exec(button)
-        if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
-        return (a: number) => parseInt(a.toString().replaceAll(match[1]!, match[2]!))
+        const match = /^\[(\d+)->(\d+)\]$/.exec(button)
+        if (!match) throw new Error("Invalid button format")
+        const [, from, to] = match as unknown as [string, string, string]
+        return (a: number) => parseInt(a.toString().replaceAll(from, to))
     }
-    const match = /\[(|\*|\/)(\d+)\]/.exec(button)
-    if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
-    const number = parseInt(match[2]!)
-    switch (match[1]) {
+    const match = /^\[(|\*|\/)(\d+)\]$/.exec(button)
+    if (!match) throw new Error("Invalid button format")
+    const [, operation, num] = match as unknown as [string, string, string]
+    const number = parseInt(num)
+    switch (operation) {
         case "": {
             return (a: number) => parseInt(`${a}` + match[2]!)
         }
@@ -26,7 +28,7 @@ function prepareButton(button: string): Button {
             return (a: number) => Math.floor(a / number)
         }
         default: {
-            throw new Error("Unknown instsruction")
+            throw new Error("Unknown instruction")
         }
     }
 }
