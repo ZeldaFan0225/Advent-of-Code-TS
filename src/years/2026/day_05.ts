@@ -50,18 +50,22 @@ export function part_1(input: string[]): number {
 
 
 export function part_2(input: string[]): number {
-    const masterSet = new Set<number>([0])
-    let prevSize = 0
-    while (masterSet.size !== prevSize) {
-        prevSize = masterSet.size
-        for (const num of masterSet) {
+    const masterSet = new Set<number>()
+    let previousSet = new Set<number>([0])
+    while (previousSet.size) {
+        let newSet = new Set<number>()
+        for (const num of previousSet) {
             for (const button of input) {
                 const newNum = processButton(num, button)
                 if (newNum <= 9999) {
+                    if(!masterSet.has(newNum)) {
+                        newSet.add(newNum)
+                    }
                     masterSet.add(newNum)
                 }
             }
         }
+        previousSet = newSet
     }
     let sum = 0;
     for (const number of masterSet) {
