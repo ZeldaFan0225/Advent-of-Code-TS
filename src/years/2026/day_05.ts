@@ -1,6 +1,6 @@
 export const INPUT_SPLIT = " ";
 
-type Button  = (num: number) => number
+type Button = (num: number) => number
 
 function prepareButton(button: string): Button {
     if (button === "[oct]") {
@@ -14,15 +14,16 @@ function prepareButton(button: string): Button {
     }
     const match = /\[(|\*|\/)(\d+)\]/.exec(button)
     if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
+    const number = parseInt(match[2]!)
     switch (match[1]) {
         case "": {
             return (a: number) => parseInt(`${a}` + match[2]!)
         }
         case "*": {
-            return (a: number) => a * parseInt(match[2]!)
+            return (a: number) => a * number
         }
         case "/": {
-            return (a: number) => Math.floor(a / parseInt(match[2]!))
+            return (a: number) => Math.floor(a / number)
         }
         default: {
             throw new Error("Unknown instsruction")
@@ -53,26 +54,23 @@ export function part_1(input: string[]): number {
 
 export function part_2(input: string[]): number {
     const buttons = input.map(prepareButton)
-    const masterSet = new Set<number>()
-    let previousSet = new Set<number>([0])
-    while (previousSet.size) {
-        let newSet = new Set<number>()
-        for (const num of previousSet) {
+    let sum = 0
+    const seen = new Uint8Array(10000)
+    seen[0] = 1
+    let previous: number[] = [0]
+    while (previous.length) {
+        const next: number[] = []
+        for (const num of previous) {
             for (const button of buttons) {
                 const newNum = button(num)
-                if (newNum <= 9999) {
-                    if(!masterSet.has(newNum)) {
-                        newSet.add(newNum)
-                    }
-                    masterSet.add(newNum)
+                if (newNum <= 9999 && !seen[newNum]) {
+                    seen[newNum] = 1
+                    sum += newNum
+                    next.push(newNum)
                 }
             }
         }
-        previousSet = newSet
-    }
-    let sum = 0;
-    for (const number of masterSet) {
-        sum += number
+        previous = next
     }
     return sum
 }
