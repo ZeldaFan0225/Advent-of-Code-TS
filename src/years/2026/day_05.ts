@@ -1,27 +1,28 @@
 export const INPUT_SPLIT = " ";
 
+type Button  = (num: number) => number
 
-function processButton(number: number, button: string): number {
+function prepareButton(button: string): Button {
     if (button === "[oct]") {
-        return parseInt(number.toString(8), 10);
+        return (a: number) => parseInt(a.toString(8), 10);
     } else if (button == "[bksp]") {
-        return Math.floor(number / 10)
+        return (a: number) => Math.floor(a / 10)
     } else if (button.includes("->")) {
         const match = /\[(\d+)->(\d+)\]/.exec(button)
         if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
-        return parseInt(number.toString().replaceAll(match[1], match[2]))
+        return (a: number) => parseInt(a.toString().replaceAll(match[1]!, match[2]!))
     }
     const match = /\[(|\*|\/)(\d+)\]/.exec(button)
     if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
     switch (match[1]) {
         case "": {
-            return parseInt(`${number}` + match[2])
+            return (a: number) => parseInt(`${a}` + match[2]!)
         }
         case "*": {
-            return number * parseInt(match[2])
+            return (a: number) => a * parseInt(match[2]!)
         }
         case "/": {
-            return Math.floor(number / parseInt(match[2]))
+            return (a: number) => Math.floor(a / parseInt(match[2]!))
         }
         default: {
             throw new Error("Unknown instsruction")
@@ -30,13 +31,14 @@ function processButton(number: number, button: string): number {
 }
 
 export function part_1(input: string[]): number {
+    const buttons = input.map(prepareButton)
     const results: Set<number>[] = [new Set([0])]
     for (let round = 0; round < 3; round++) {
         let foundNumbers = new Set<number>()
         const previousNumbers = results[round]!
         for (const num of previousNumbers) {
-            for (const button of input) {
-                foundNumbers.add(processButton(num, button))
+            for (const button of buttons) {
+                foundNumbers.add(button(num))
             }
         }
         results.push(foundNumbers)
@@ -50,13 +52,14 @@ export function part_1(input: string[]): number {
 
 
 export function part_2(input: string[]): number {
+    const buttons = input.map(prepareButton)
     const masterSet = new Set<number>()
     let previousSet = new Set<number>([0])
     while (previousSet.size) {
         let newSet = new Set<number>()
         for (const num of previousSet) {
-            for (const button of input) {
-                const newNum = processButton(num, button)
+            for (const button of buttons) {
+                const newNum = button(num)
                 if (newNum <= 9999) {
                     if(!masterSet.has(newNum)) {
                         newSet.add(newNum)
