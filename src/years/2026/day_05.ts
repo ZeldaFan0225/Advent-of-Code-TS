@@ -2,18 +2,18 @@ export const INPUT_SPLIT = " ";
 
 
 function processButton(number: number, button: string): number {
-    if(button === "[oct]") {
+    if (button === "[oct]") {
         return parseInt(number.toString(8), 10);
-    } else if(button == "[bksp]") {
+    } else if (button == "[bksp]") {
         return Math.floor(number / 10)
-    } else if(button.includes("->")) {
+    } else if (button.includes("->")) {
         const match = /\[(\d+)->(\d+)\]/.exec(button)
-        if(!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
+        if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
         return parseInt(number.toString().replaceAll(match[1], match[2]))
     }
     const match = /\[(|\*|\/)(\d+)\]/.exec(button)
-    if(!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
-    switch(match[1]) {
+    if (!match || typeof match[1] !== "string" || typeof match[2] !== "string") throw new Error("Invalid button format")
+    switch (match[1]) {
         case "": {
             return parseInt(`${number}` + match[2])
         }
@@ -31,18 +31,18 @@ function processButton(number: number, button: string): number {
 
 export function part_1(input: string[]): number {
     const results: Set<number>[] = [new Set([0])]
-    for(let round = 0; round < 3; round++) {
+    for (let round = 0; round < 3; round++) {
         let foundNumbers = new Set<number>()
         const previousNumbers = results[round]!
-        for(const num of previousNumbers) {
-            for(const button of input) {
+        for (const num of previousNumbers) {
+            for (const button of input) {
                 foundNumbers.add(processButton(num, button))
             }
         }
         results.push(foundNumbers)
     }
     let sum = 0;
-    for(const number of new Set(results.map(r => [...r.values()]).flat()).values()) {
+    for (const number of new Set(results.map(r => [...r.values()]).flat()).values()) {
         sum += number
     }
     return sum
@@ -50,5 +50,22 @@ export function part_1(input: string[]): number {
 
 
 export function part_2(input: string[]): number {
-    return input.length
+    const masterSet = new Set<number>([0])
+    let prevSize = 0
+    while (masterSet.size !== prevSize) {
+        prevSize = masterSet.size
+        for (const num of masterSet) {
+            for (const button of input) {
+                const newNum = processButton(num, button)
+                if (newNum <= 9999) {
+                    masterSet.add(newNum)
+                }
+            }
+        }
+    }
+    let sum = 0;
+    for (const number of masterSet) {
+        sum += number
+    }
+    return sum
 }
