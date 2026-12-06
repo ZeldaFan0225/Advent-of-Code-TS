@@ -8,10 +8,13 @@ enum InputTypes {
     SAMPLE_INPUT_DATA
 }
 
-/** A day receives the raw input, or the input split by INPUT_SPLIT if the day exports one. */
+/**
+ * A day receives the raw input, or the input split by INPUT_SPLIT if the day exports one.
+ * `is_sample` is true when the run uses the sample input (-s), false for the real input.
+ */
 type PartInput = string | string[]
 type PartResult = number | bigint | string
-type PartFunction = (input: PartInput, visualize?: boolean) => PartResult | Promise<PartResult>
+type PartFunction = (input: PartInput, visualize?: boolean, is_sample?: boolean) => PartResult | Promise<PartResult>
 
 interface DayFile {
     part_1: PartFunction
@@ -64,14 +67,16 @@ async function run_day(day: number, year: number, sample_data: InputTypes, log_t
     if(!input.length)
         throw new Error("Input is empty")
 
-    if(!part || part === 1) await executeAndLog(part_1, 1, INPUT_SPLIT !== undefined ? input.split(INPUT_SPLIT) : input, log_time, visualize)
-    if(!part || part === 2) await executeAndLog(part_2, 2, INPUT_SPLIT !== undefined ? input.split(INPUT_SPLIT) : input, log_time, visualize)
+    const is_sample = sample_data === InputTypes.SAMPLE_INPUT_DATA
+
+    if(!part || part === 1) await executeAndLog(part_1, 1, INPUT_SPLIT !== undefined ? input.split(INPUT_SPLIT) : input, log_time, visualize, is_sample)
+    if(!part || part === 2) await executeAndLog(part_2, 2, INPUT_SPLIT !== undefined ? input.split(INPUT_SPLIT) : input, log_time, visualize, is_sample)
     process.exit(0)
 }
 
-async function executeAndLog(part_func: PartFunction, part: number, input: PartInput, log_time: boolean, visualize = false): Promise<void> {
+async function executeAndLog(part_func: PartFunction, part: number, input: PartInput, log_time: boolean, visualize = false, is_sample = false): Promise<void> {
     if(log_time) console.time(`Part ${part} Time taken`)
-    const result = await part_func(input, visualize)
+    const result = await part_func(input, visualize, is_sample)
     if(log_time) console.timeEnd(`Part ${part} Time taken`)
     console.log(`Part ${part} result: ${result}`)
 }

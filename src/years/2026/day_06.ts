@@ -1,7 +1,3 @@
-/*
-IDEE: DFS auf jeden punkt im grid so dass in alle richtungen dieselbe länge bis zu einer kante berechnet wird
-*/
-
 export const INPUT_SPLIT = "\n";
 
 function parseMap(input: string[]) {
@@ -24,60 +20,6 @@ function parseMap(input: string[]) {
         }
     }
     return map
-}
-
-function testCoordinate(id: number, map: Map<number, number[]>) {
-    if(!map.has(id)) return false;
-    const queue = [id]
-    const distances = new Map<number, number>() // id => distance
-    const edges = new Set<number>()
-    distances.set(id, 0)
-    while(queue.length) {
-        const pos = queue.shift()!
-        const distance = distances.get(pos)!
-        if (map.get(pos)!.length < 4) {
-            // position is a corner OR edge
-            edges.add(pos)
-            continue;
-        }
-        for(const neighbor of map.get(pos)!) {
-            if(distances.has(neighbor) && distances.get(neighbor)! <= distance + 1) {
-                continue;
-            }
-            distances.set(neighbor, distance + 1)
-            queue.unshift(neighbor)
-        }
-    }
-    let min = Infinity;
-    for(const edge of edges) {
-        if((distances.get(edge) || Infinity) < min) {
-            min = distances.get(edge)!
-        }
-    }
-    let count = 0;
-    for(const edge of edges) {
-        if(distances.get(edge)! === min) {
-            count++;
-        }
-    }
-    // all 4 edges are at the same distance
-    return count === 4;
-}
-
-export function part_1(input: string[]): number {
-    const map: Map<number, number[]> = parseMap(input)
-
-    let found = undefined
-    for(const id of map.keys()) {
-        if(testCoordinate(id, map)) {
-            found = id;
-            break;
-        }
-    }
-
-    if(!found) throw new Error("Grid is not square")
-
-    return found!
 }
 
 function pathFromTo(from: number, to: number, map: Map<number, number[]>): number[] | null {
@@ -119,10 +61,90 @@ function convertToRelative(path: number[], map: Map<number, number[]>) {
     return directions
 }
 
-export function part_2(input: string[]): string {
+
+/*
+    The map is square
+
+    Since we can can determine corner pieces by 2 neighbors, and edge pieces by 3 neighbors,
+    we can determine all ids on an edge. By taking the center of each edge, and finding the paths
+    between the centers, we can find the center of the square. The center is the only point
+    that is on all 4 paths between the edge centers.
+
+    Number of paths to be found:
+    4 corners, 6 paths between corners, 4 edge centers, 6 paths between edge centers
+
+    The id that occurs in all connecting paths between edge centers aligned on one axis is the center of the square.
+*/
+export function part_1(input: string[]): number {
     const map: Map<number, number[]> = parseMap(input)
 
-    const target = input.length < 100 ? 7 : 2026
+    const corners = [...map.entries()].filter(([id, neighbors]) => neighbors.length === 2).map(([id]) => id)
+    const edgeCenters: number[] = []
+    // determine paths from each corner to each other corner
+    for(let i = 0; i < corners.length; i++) {
+        for(let j = i + 1; j < corners.length; j++) {
+            const path = pathFromTo(corners[i]!, corners[j]!, map)
+            if(!path) {
+                throw new Error(`Invalid map, no path from ${corners[i]} to ${corners[j]}`)
+            }
+            const directions = convertToRelative(path, map)
+            if(!directions) {
+                throw new Error(`Invalid map, no directions from ${corners[i]} to ${corners[j]}`)
+            }
+            if(directions[0] !== directions[1]) {
+                // since it is a square only corners on the same edge have different x and y directions.
+                edgeCenters.push(path[Math.floor(path.length / 2)]!)
+            }
+        }
+    }
+
+    let same: Set<number> | undefined = undefined;
+
+    for(let i = 0; i < edgeCenters.length; i++) {
+        for(let j = i + 1; j < edgeCenters.length; j++) {
+            const path = pathFromTo(edgeCenters[i]!, edgeCenters[j]!, map)
+            if(!path) {
+                throw new Error(`Invalid map, no path from ${edgeCenters[i]} to ${edgeCenters[j]}`)
+            }
+            const directions = convertToRelative(path, map)
+            if(!directions) {
+                throw new Error(`Invalid map, no directions from ${edgeCenters[i]} to ${edgeCenters[j]}`)
+            }
+            if(!directions[0] || !directions[1]) {
+                // if either direction is 0 then it's a straight vertical or horizontal line through the center
+                if(same === undefined) {
+                    same = new Set<number>(path)
+                } else {
+                    same = same.intersection(new Set<number>(path))
+                }
+            }
+        }
+    }
+
+    return same?.values().next().value || 0
+}
+
+/*
+    The ids 1, 2 and 3 have known coordinates, and we want the coordinates of the target id.
+
+    The map only tells us which ids are adjacent, not which direction they are in. A shortest path
+    between two ids still tells us how far apart they are on each axis: on a grid, the path
+    a -> b -> c turns at b exactly when a and c are diagonal, which means they share a neighbor
+    other than b. Every turn switches the axis, so counting the steps between turns gives
+    the split (dx, dy) of the path.
+
+    We don't know which way the map is rotated or mirrored, so we don't know the signs of dx and dy,
+    or which of them is x and which is y. Each known id therefore gives up to 8 candidate positions:
+    (x ± dx, y ± dy) and (x ± dy, y ± dx).
+
+    Only one position is a candidate for all three known ids, and that is the target's coordinate.
+
+    Number of paths to be found: 3 (one from each known id to the target)
+*/
+export function part_2(input: string[], _visualize?: boolean, is_sample?: boolean): string {
+    const map: Map<number, number[]> = parseMap(input)
+
+    const target = is_sample ? 7 : 2026
 
     const path1 = pathFromTo(1, target, map)!
     const path2 = pathFromTo(2, target, map)!
@@ -131,9 +153,9 @@ export function part_2(input: string[]): string {
     const dirs2 = convertToRelative(path2, map)
     const dirs3 = convertToRelative(path3, map)
 
-    const coordinates1 = (input.length < 100 ? [11, 20] : [47, 30]) as [number, number]
-    const coordinates2 = (input.length < 100 ? [10, 22] : [29, 59]) as [number, number]
-    const coordinates3 = (input.length < 100 ? [12, 20] : [56, 35]) as [number, number]
+    const coordinates1 = (is_sample ? [11, 20] : [47, 30]) as [number, number]
+    const coordinates2 = (is_sample ? [10, 22] : [29, 59]) as [number, number]
+    const coordinates3 = (is_sample ? [12, 20] : [56, 35]) as [number, number]
 
     // find all coordinates that can be produced by any combination of adding, subtracting and swapping dirs onto the coordinates. the one position within the grid is the solution
     const possible1 = new Set<string>()
