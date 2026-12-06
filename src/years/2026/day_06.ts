@@ -1,71 +1,76 @@
 export const INPUT_SPLIT = "\n";
 
-function parseMap(input: string[]) {
-    const map = new Map<number, number[]>()
-    for (const connection of input) {
+type Graph = Map<number, number[]>
+type Coordinate = [number, number]
+
+function parseMap(input: string[]): Graph {
+    const map: Graph = new Map()
+    const connect = (a: number, b: number) => {
+        const neighbors = map.get(a)
+        if(neighbors) neighbors.push(b)
+        else map.set(a, [b])
+    }
+    for(const connection of input) {
         const [idstr, csv] = connection.split("-") as [string, string]
         const id = parseInt(idstr)
-        const ids = csv.split(",").map(a => parseInt(a))
-        if (map.has(id)) {
-            map.get(id)!.push(...ids)
-        } else {
-            map.set(id, ids)
-        }
-        for (const other of ids) {
-            if (map.has(other)) {
-                map.get(other)!.push(id)
-            } else {
-                map.set(other, [id])
-            }
+        for(const other of csv.split(",").map(a => parseInt(a))) {
+            connect(id, other)
+            connect(other, id)
         }
     }
     return map
 }
 
-function pathFromTo(from: number, to: number, map: Map<number, number[]>): number[] | null {
-    if(!map.has(from)) return null;
-    if(!map.has(to)) return null;
+/** Shortest path from `from` to `to` (both included), found with a BFS. */
+function pathFromTo(from: number, to: number, map: Graph): number[] {
+    if(!map.has(from) || !map.has(to)) throw new Error(`Invalid map, ${from} or ${to} does not exist`)
+    const previous = new Map<number, number | null>([[from, null]])
     const queue = [from]
-    const distances = new Map<number, number[]>() // id => path
-    distances.set(from, [from])
-    while(queue.length) {
-        const pos = queue.shift()!
+    for(let head = 0; head < queue.length; head++) {
+        const pos = queue[head]!
         if(pos === to) {
-            return distances.get(pos)!
+            const path: number[] = []
+            for(let id: number | null = to; id !== null; id = previous.get(id)!) path.push(id)
+            return path.reverse()
         }
-        const path = distances.get(pos)!
         for(const neighbor of map.get(pos)!) {
-            if(distances.has(neighbor) && distances.get(neighbor)!.length <= path.length + 1) {
-                continue;
-            }
-            distances.set(neighbor, [...path, neighbor])
+            // in a BFS the first visit is always the shortest one
+            if(previous.has(neighbor)) continue
+            previous.set(neighbor, pos)
             queue.push(neighbor)
         }
     }
-    return null;
+    throw new Error(`Invalid map, no path from ${from} to ${to}`)
 }
 
-function convertToRelative(path: number[], map: Map<number, number[]>) {
-    let turned: 0 | 1 = 0;
-    const directions = [1, 0] as [number, number]
+/** Splits a shortest path on the grid into the number of steps taken along each axis. */
+function convertToRelative(path: number[], map: Graph): Coordinate {
+    if(path.length < 2) return [0, 0]
+    let turned: 0 | 1 = 0
+    const directions: Coordinate = [1, 0]
     for(let i = 2; i < path.length; i++) {
-        for(const neighbor of map.get(path[i - 2]!)!) {
-            if (neighbor === path[i-1]) continue;
-            if(map.get(path[i]!)!.includes(neighbor)) {
-                // shared neighbor so turn must have occurred
-                turned = turned ? 0 : 1
-            }
+        const before = path[i - 2]!, corner = path[i - 1]!, after = path[i]!
+        // before and after share a neighbor other than corner, so they are diagonal and a turn must have occurred
+        if(map.get(before)!.some(n => n !== corner && map.get(after)!.includes(n))) {
+            turned = turned ? 0 : 1
         }
         directions[turned] += 1
     }
     return directions
 }
 
+/** Calls `fn` for every unordered pair of items. */
+function forEachPair<T>(items: T[], fn: (a: T, b: T) => void) {
+    for(let i = 0; i < items.length; i++) {
+        for(let j = i + 1; j < items.length; j++) fn(items[i]!, items[j]!)
+    }
+}
+
 
 /*
     The map is square
 
-    Since we can can determine corner pieces by 2 neighbors, and edge pieces by 3 neighbors,
+    Since we can determine corner pieces by 2 neighbors, and edge pieces by 3 neighbors,
     we can determine all ids on an edge. By taking the center of each edge, and finding the paths
     between the centers, we can find the center of the square. The center is the only point
     that is on all 4 paths between the edge centers.
@@ -76,52 +81,43 @@ function convertToRelative(path: number[], map: Map<number, number[]>) {
     The id that occurs in all connecting paths between edge centers aligned on one axis is the center of the square.
 */
 export function part_1(input: string[]): number {
-    const map: Map<number, number[]> = parseMap(input)
+    const map = parseMap(input)
 
-    const corners = [...map.entries()].filter(([id, neighbors]) => neighbors.length === 2).map(([id]) => id)
+    const corners = [...map.entries()].filter(([, neighbors]) => neighbors.length === 2).map(([id]) => id)
+    if(corners.length !== 4) throw new Error(`Invalid map, expected 4 corners but found ${corners.length}`)
+
     const edgeCenters: number[] = []
-    // determine paths from each corner to each other corner
-    for(let i = 0; i < corners.length; i++) {
-        for(let j = i + 1; j < corners.length; j++) {
-            const path = pathFromTo(corners[i]!, corners[j]!, map)
-            if(!path) {
-                throw new Error(`Invalid map, no path from ${corners[i]} to ${corners[j]}`)
-            }
-            const directions = convertToRelative(path, map)
-            if(!directions) {
-                throw new Error(`Invalid map, no directions from ${corners[i]} to ${corners[j]}`)
-            }
-            if(directions[0] !== directions[1]) {
-                // since it is a square only corners on the same edge have different x and y directions.
-                edgeCenters.push(path[Math.floor(path.length / 2)]!)
-            }
+    forEachPair(corners, (a, b) => {
+        const path = pathFromTo(a, b, map)
+        const [dx, dy] = convertToRelative(path, map)
+        // since it is a square only corners on the same edge have different x and y directions.
+        if(dx !== dy) edgeCenters.push(path[Math.floor(path.length / 2)]!)
+    })
+
+    let same: Set<number> | undefined
+    forEachPair(edgeCenters, (a, b) => {
+        const path = pathFromTo(a, b, map)
+        const [dx, dy] = convertToRelative(path, map)
+        // if either direction is 0 then it's a straight vertical or horizontal line through the center
+        if(dx && dy) return
+        same = same ? same.intersection(new Set(path)) : new Set(path)
+    })
+
+    // only a square with an odd side length has a single center
+    if(same?.size !== 1) throw new Error(`Expected exactly one center, found ${same?.size ?? 0}`)
+    return same.values().next().value!
+}
+
+/** All positions that are `[a, b]` steps away from `[x, y]`, for every sign and either axis order. */
+function candidates([x, y]: Coordinate, [a, b]: Coordinate): Set<string> {
+    const result = new Set<string>()
+    for(const i of [-1, 1]) {
+        for(const j of [-1, 1]) {
+            result.add(`${x + a * i},${y + b * j}`)
+            result.add(`${x + b * i},${y + a * j}`)
         }
     }
-
-    let same: Set<number> | undefined = undefined;
-
-    for(let i = 0; i < edgeCenters.length; i++) {
-        for(let j = i + 1; j < edgeCenters.length; j++) {
-            const path = pathFromTo(edgeCenters[i]!, edgeCenters[j]!, map)
-            if(!path) {
-                throw new Error(`Invalid map, no path from ${edgeCenters[i]} to ${edgeCenters[j]}`)
-            }
-            const directions = convertToRelative(path, map)
-            if(!directions) {
-                throw new Error(`Invalid map, no directions from ${edgeCenters[i]} to ${edgeCenters[j]}`)
-            }
-            if(!directions[0] || !directions[1]) {
-                // if either direction is 0 then it's a straight vertical or horizontal line through the center
-                if(same === undefined) {
-                    same = new Set<number>(path)
-                } else {
-                    same = same.intersection(new Set<number>(path))
-                }
-            }
-        }
-    }
-
-    return same?.values().next().value || 0
+    return result
 }
 
 /*
@@ -142,43 +138,17 @@ export function part_1(input: string[]): number {
     Number of paths to be found: 3 (one from each known id to the target)
 */
 export function part_2(input: string[], _visualize?: boolean, is_sample?: boolean): string {
-    const map: Map<number, number[]> = parseMap(input)
+    const map = parseMap(input)
 
     const target = is_sample ? 7 : 2026
+    const known: [number, Coordinate][] = is_sample
+        ? [[1, [11, 20]], [2, [10, 22]], [3, [12, 20]]]
+        : [[1, [47, 30]], [2, [29, 59]], [3, [56, 35]]]
 
-    const path1 = pathFromTo(1, target, map)!
-    const path2 = pathFromTo(2, target, map)!
-    const path3 = pathFromTo(3, target, map)!
-    const dirs1 = convertToRelative(path1, map)
-    const dirs2 = convertToRelative(path2, map)
-    const dirs3 = convertToRelative(path3, map)
+    const possible = known
+        .map(([id, coordinate]) => candidates(coordinate, convertToRelative(pathFromTo(id, target, map), map)))
+        .reduce((a, b) => a.intersection(b))
 
-    const coordinates1 = (is_sample ? [11, 20] : [47, 30]) as [number, number]
-    const coordinates2 = (is_sample ? [10, 22] : [29, 59]) as [number, number]
-    const coordinates3 = (is_sample ? [12, 20] : [56, 35]) as [number, number]
-
-    // find all coordinates that can be produced by any combination of adding, subtracting and swapping dirs onto the coordinates. the one position within the grid is the solution
-    const possible1 = new Set<string>()
-    for(let i = -1; i <= 1; i+=2) {
-        for(let j = -1; j <= 1; j+=2) {
-            possible1.add(`${coordinates1[0] + dirs1[0] * i},${coordinates1[1] + dirs1[1] * j}`)
-            possible1.add(`${coordinates1[0] + dirs1[1] * i},${coordinates1[1] + dirs1[0] * j}`)
-        }
-    }
-    const possible2 = new Set<string>()
-    for(let i = -1; i <= 1; i+=2) {
-        for(let j = -1; j <= 1; j+=2) {
-            possible2.add(`${coordinates2[0] + dirs2[0] * i},${coordinates2[1] + dirs2[1] * j}`)
-            possible2.add(`${coordinates2[0] + dirs2[1] * i},${coordinates2[1] + dirs2[0] * j}`)
-        }
-    }
-    const possible3 = new Set<string>()
-    for(let i = -1; i <= 1; i+=2) {
-        for(let j = -1; j <= 1; j+=2) {
-            possible3.add(`${coordinates3[0] + dirs3[0] * i},${coordinates3[1] + dirs3[1] * j}`)
-            possible3.add(`${coordinates3[0] + dirs3[1] * i},${coordinates3[1] + dirs3[0] * j}`)
-        }
-    } 
-
-    return possible1.intersection(possible2).intersection(possible3).values().next().value || ""
+    if(possible.size !== 1) throw new Error(`Expected exactly one position, found ${possible.size}`)
+    return possible.values().next().value!
 }
