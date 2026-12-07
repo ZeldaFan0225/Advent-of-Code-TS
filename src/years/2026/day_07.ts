@@ -1,3 +1,5 @@
+import {init} from "z3-solver";
+
 export const INPUT_SPLIT = "\n";
 
 enum DirectionType {
@@ -66,7 +68,85 @@ export function part_1(input: string[]): string {
     return pos.join(",")
 }
 
+function namesIn(description: Description): string[] {
+    return [description.target, description.one, description.two].filter((name): name is string => !!name)
+}
 
-export function part_2(input: string[]): string {
-    return `${input.length}`
+// Every description reachable from `start` by following shared point names, in BFS order
+function collectConnected(start: string, descriptions: Description[]): Description[] {
+    const byName = new Map<string, Description[]>()
+    for (const description of descriptions) {
+        for (const name of namesIn(description)) {
+            const list = byName.get(name)
+            if (list) list.push(description)
+            else byName.set(name, [description])
+        }
+    }
+
+    const result: Description[] = []
+    const seenDescriptions = new Set<Description>()
+    const seenNames = new Set<string>([start])
+    const queue: string[] = [start]
+
+    while (queue.length) {
+        const name = queue.shift()!
+        for (const description of byName.get(name) ?? []) {
+            if (seenDescriptions.has(description)) continue
+            seenDescriptions.add(description)
+            result.push(description)
+            for (const other of namesIn(description)) {
+                if (seenNames.has(other)) continue
+                seenNames.add(other)
+                queue.push(other)
+            }
+        }
+    }
+
+    return result
+}
+
+async function solve(goal: string, descriptions: Description[]): Promise<Coordinate> {
+    const {Context} = await init()
+    const {Solver, Real} = Context("default")
+
+    const variables = new Map<string, ReturnType<typeof Real.const>>()
+    const v = (name: string, axis: 0 | 1) => {
+        const key = `${name}_${axis}`
+        let variable = variables.get(key)
+        if (!variable) {
+            variable = Real.const(key)
+            variables.set(key, variable)
+        }
+        return variable
+    }
+
+    // x and y never mix, but one solver with both axes is faster than two separate solves
+    const solver = new Solver("QF_LRA")
+    for (const description of descriptions) {
+        for (const axis of [0, 1] as const) {
+            const target = v(description.target, axis)
+            if (description.type === DirectionType.AT) {
+                solver.add(target.eq(description.coordinates![axis]))
+            } else if (description.type === DirectionType.FROM) {
+                solver.add(target.eq(v(description.one!, axis).add(description.coordinates![axis])))
+            } else if (description.type === DirectionType.BETWEEN) {
+                solver.add(target.mul(2).eq(v(description.one!, axis).add(v(description.two!, axis))))
+            }
+        }
+    }
+
+    if (await solver.check() !== "sat") throw new Error("No solution")
+    const model = solver.model()
+    // values come back as "13565", "13565.0" or "27131/2"
+    const read = (axis: 0 | 1) => {
+        const [numerator, denominator = "1"] = model.eval(v(goal, axis)).toString().split("/")
+        return Number(numerator) / Number(denominator)
+    }
+    return [read(0), read(1)]
+}
+
+export async function part_2(input: string[]): Promise<string> {
+    const descriptions = input.map(parseDescription).filter((desc): desc is Description => !!desc)
+    const connected = collectConnected("X", descriptions)
+    return (await solve("X", connected)).join(",")
 }
