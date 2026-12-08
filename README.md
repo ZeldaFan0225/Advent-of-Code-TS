@@ -88,6 +88,7 @@ Days I solved:
 | 5 | ✅ | ✅ |
 | 6 | ✅ | ✅ |
 | 7 | ✅ | ✅ (With some help) |
+| 8 | ✅ | ✅ |
 
 ## Following scripts are available
 
