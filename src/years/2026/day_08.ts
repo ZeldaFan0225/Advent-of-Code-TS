@@ -2,15 +2,12 @@ export const INPUT_SPLIT = undefined;
 
 function getCharAt(seed: string, index: number): string {
     while(index >= seed.length) {
-        let depth = 0;
-        let targetIndex = 0;
-        while(targetIndex + seed.length <= index) {
-            targetIndex += (depth + 1);
-            depth++;
-        }
-        if(depth === 0) {
-            break;
-        }
+        // smallest depth with depth * (depth + 1) / 2 > index - seed.length, in closed form
+        const x = index - seed.length;
+        let depth = Math.floor((Math.sqrt(8 * x + 1) - 1) / 2) + 1;
+        while(depth * (depth - 1) / 2 > x) depth--; // guard against float rounding
+        while(depth * (depth + 1) / 2 <= x) depth++;
+        const targetIndex = depth * (depth + 1) / 2;
         const end = targetIndex + seed.length - 1
         index = (end - index) + depth - 1
     }
