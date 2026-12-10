@@ -90,6 +90,7 @@ Days I solved:
 | 7 | ✅ | ✅ (With some help) |
 | 8 | ✅ | ✅ |
 | 9 | ✅ | ✅ |
+| 10 | ✅ | ✅ |
 
 ## Following scripts are available
 
